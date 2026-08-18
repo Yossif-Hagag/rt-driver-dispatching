@@ -29,6 +29,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->profile()
             ->login()
+            ->authGuard('admin')
             ->colors([
                 'primary' => Color::Indigo,
             ])
