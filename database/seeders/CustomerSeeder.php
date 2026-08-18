@@ -15,7 +15,9 @@ class CustomerSeeder extends Seeder
     {
         Customer::create([
             'id' => 50,
-            'name' => 'Youssef Hagag',
+            'name' => 'John Doe',
+            'phone' => '+201000000000',
+            'email' => 'iHh6w@example.com',
         ]);
     }
 }
