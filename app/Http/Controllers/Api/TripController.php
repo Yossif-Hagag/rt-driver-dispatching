@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\DispatchTripJob;
@@ -8,6 +8,7 @@ use App\Models\Trip;
 use App\Models\TripEvent;
 use App\Services\TripService;
 use Illuminate\Http\Request;
+use App\Events\TripStatusUpdated;
 use Exception;
 
 class TripController extends Controller
@@ -97,6 +98,8 @@ class TripController extends Controller
             'status' => $validated['status'],
             'created_at' => now(),
         ]);
+
+        broadcast(new TripStatusUpdated($trip));
 
         return response()->json([
             'message' => "Trip status updated to {$validated['status']}",

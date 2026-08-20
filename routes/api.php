@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\DriverController;
-use App\Http\Controllers\TripController;
+use App\Http\Controllers\Api\DriverController;
+use App\Http\Controllers\Api\TripController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/trips', [TripController::class, 'store']);
