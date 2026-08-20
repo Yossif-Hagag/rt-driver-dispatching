@@ -13,12 +13,25 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
+use Illuminate\Database\Eloquent\Model;
 
 class DriverLocationResource extends Resource
 {
     protected static ?string $model = DriverLocation::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = "heroicon-o-globe-alt";
+    protected static string|BackedEnum|null $activeNavigationIcon = "heroicon-s-globe-alt";
+    protected static string|UnitEnum|null $navigationGroup = 'Driver';
+
+    protected static ?string $navigationLabel = 'Driver Locations';
+    protected static ?string $modelLabel = 'Driver Location';
+    protected static ?string $pluralModelLabel = 'Driver Locations';
+    protected static ?int $navigationSort = 3;
+
+
+    public static function canCreate(): bool { return false; }
+    public static function canEdit(Model $record): bool { return false; }
 
     public static function form(Schema $schema): Schema
     {
@@ -41,8 +54,6 @@ class DriverLocationResource extends Resource
     {
         return [
             'index' => ListDriverLocations::route('/'),
-            'create' => CreateDriverLocation::route('/create'),
-            'edit' => EditDriverLocation::route('/{record}/edit'),
         ];
     }
 }

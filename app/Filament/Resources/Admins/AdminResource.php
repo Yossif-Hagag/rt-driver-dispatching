@@ -19,8 +19,8 @@ class AdminResource extends Resource
 {
     protected static ?string $model = Admin::class;
 
-    protected static string|BackedEnum|null $navigationIcon = "heroicon-o-users";
-    protected static string|BackedEnum|null $activeNavigationIcon = "heroicon-s-users";
+    protected static string|BackedEnum|null $navigationIcon = "heroicon-o-user";
+    protected static string|BackedEnum|null $activeNavigationIcon = "heroicon-s-user";
     protected static string|UnitEnum|null $navigationGroup = 'Users';
 
     protected static ?string $navigationLabel = 'Admins';

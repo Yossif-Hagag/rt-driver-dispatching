@@ -19,6 +19,8 @@ class DatabaseSeeder extends Seeder
             AdminSeeder::class,
             CustomerSeeder::class,
             DriverSeeder::class,
+            TripSeeder::class,
+            TripDriverOfferSeeder::class,
         ]);
     }
 }

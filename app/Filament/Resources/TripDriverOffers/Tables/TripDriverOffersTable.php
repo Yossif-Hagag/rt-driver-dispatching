@@ -7,6 +7,9 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\ViewAction;
+use Filament\Tables\Filters\SelectFilter;
 
 class TripDriverOffersTable
 {
@@ -14,31 +17,59 @@ class TripDriverOffersTable
     {
         return $table
             ->columns([
-                TextColumn::make('trip_id')
-                    ->numeric()
+                TextColumn::make('trip.name')
+                    ->label('Trip')
+                    ->sortable()
+                    ->toggleable()
+                    ->searchable(),
+                TextColumn::make('driver.name')
+                    ->label('Driver')
+                    ->searchable()
+                    ->toggleable()
                     ->sortable(),
-                TextColumn::make('driver_id')
-                    ->numeric()
+                TextColumn::make('distance')
+                    ->label('Distance (km)')
+                    ->toggleable()
                     ->sortable(),
                 TextColumn::make('status')
-                    ->badge(),
-                TextColumn::make('distance')
-                    ->numeric()
-                    ->sortable(),
+                    ->label('Status')
+                    ->toggleable()
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'pending' => 'warning',
+                        'accepted' => 'success',
+                        'rejected' => 'danger',
+                        default => 'gray',
+                    })
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'pending' => 'Pending',
+                        'accepted' => 'Accepted',
+                        'rejected' => 'Rejected',
+                        default => $state,
+                    }),
+
                 TextColumn::make('created_at')
-                    ->dateTime()
                     ->sortable()
+                    ->dateTime('M d, Y')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
-                    ->dateTime()
+                    ->dateTime('M d, Y')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                //
+                SelectFilter::make('status')
+                    ->label('Status')
+                    ->options([
+                        'pending' => 'Pending',
+                        'accepted' => 'Accepted',
+                        'rejected' => 'Rejected',
+                    ]),
             ])
             ->recordActions([
+                ViewAction::make(),
                 EditAction::make(),
+                DeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

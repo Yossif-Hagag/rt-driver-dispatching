@@ -12,27 +12,38 @@ class TripForm
     {
         return $schema
             ->components([
-                TextInput::make('customer_id')
-                    ->required()
-                    ->numeric(),
-                TextInput::make('driver_id')
-                    ->numeric(),
-                TextInput::make('pickup_latitude')
-                    ->required()
-                    ->numeric(),
-                TextInput::make('pickup_longitude')
-                    ->required()
-                    ->numeric(),
-                Select::make('status')
-                    ->options([
-            'searching' => 'Searching',
-            'accepted' => 'Accepted',
-            'arrived' => 'Arrived',
-            'started' => 'Started',
-            'completed' => 'Completed',
-        ])
-                    ->default('searching')
+                Select::make('customer_id')
+                    ->label('Customer')
+                    ->relationship('customer', 'name')
+                    ->searchable()
+                    ->preload()
                     ->required(),
+                Select::make('driver_id')
+                    ->label('Driver')
+                    ->relationship('driver', 'name')
+                    ->searchable()
+                    ->preload()
+                    ->nullable(),
+                TextInput::make('pickup_latitude')
+                    ->label('Pickup Latitude (Lat)')
+                    ->numeric()
+                    ->required(),
+                TextInput::make('pickup_longitude')
+                    ->label('Pickup Longitude (Lng)')
+                    ->numeric()
+                    ->required(),
+                Select::make('status')
+                    ->label('Status')
+                    ->options([
+                        'searching' => 'Searching',
+                        'accepted' => 'Accepted',
+                        'arrived' => 'Arrived',
+                        'started' => 'Started',
+                        'completed' => 'Completed',
+                        'cancelled' => 'Cancelled',
+                    ])
+                    ->required()
+                    ->default('searching'),
             ]);
     }
 }

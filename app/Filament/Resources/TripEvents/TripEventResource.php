@@ -13,12 +13,24 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
+use Illuminate\Database\Eloquent\Model;
 
 class TripEventResource extends Resource
 {
     protected static ?string $model = TripEvent::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = "heroicon-o-clipboard-document-list";
+    protected static string|BackedEnum|null $activeNavigationIcon = "heroicon-s-clipboard-document-list";
+    protected static string|UnitEnum|null $navigationGroup = 'Trip';
+
+    protected static ?string $navigationLabel = 'Trip Events';
+    protected static ?string $modelLabel = 'Trip Event';
+    protected static ?string $pluralModelLabel = 'Trip Events';
+    protected static ?int $navigationSort = 3;
+
+    public static function canCreate(): bool { return false; }
+    public static function canEdit(Model $record): bool { return false; }
 
     public static function form(Schema $schema): Schema
     {
@@ -41,8 +53,6 @@ class TripEventResource extends Resource
     {
         return [
             'index' => ListTripEvents::route('/'),
-            'create' => CreateTripEvent::route('/create'),
-            'edit' => EditTripEvent::route('/{record}/edit'),
         ];
     }
 }

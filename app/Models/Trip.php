@@ -10,6 +10,7 @@ class Trip extends Model
     use HasFactory;
 
     protected $fillable = [
+        'name',
         'customer_id',
         'driver_id',
         'pickup_latitude',

@@ -12,14 +12,27 @@ class DriverForm
     {
         return $schema
             ->components([
-                TextInput::make('name')
-                    ->required(),
-                TextInput::make('current_latitude')
-                    ->numeric(),
-                TextInput::make('current_longitude')
-                    ->numeric(),
+               TextInput::make('name')
+                    ->label('Driver name')
+                    ->required()
+                    ->maxLength(255),
+                TextInput::make('phone')
+                    ->label('Phone number')
+                    ->tel()
+                    ->required()
+                    ->unique(ignoreRecord: true)
+                    ->maxLength(255),
                 Toggle::make('is_available')
-                    ->required(),
+                    ->label('Is Available?')
+                    ->default(true),
+                TextInput::make('current_latitude')
+                    ->label('Current Latitude')
+                    ->numeric()
+                    ->nullable(),
+                TextInput::make('current_longitude')
+                    ->label('Current Longitude')
+                    ->numeric()
+                    ->nullable(),
             ]);
     }
 }
