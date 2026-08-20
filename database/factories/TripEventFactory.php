@@ -20,7 +20,7 @@ class TripEventFactory extends Factory
     {
         return [
             'trip_id' => Trip::factory(),
-            'status' => 'searching',
+            'status' => $this->faker->randomElement(['searching', 'accepted', 'arrived', 'started', 'completed', 'cancelled']),
             'created_at' => now(),
         ];
     }

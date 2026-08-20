@@ -12,19 +12,27 @@ class TripDriverOfferForm
     {
         return $schema
             ->components([
-                TextInput::make('trip_id')
-                    ->required()
-                    ->numeric(),
-                TextInput::make('driver_id')
-                    ->required()
-                    ->numeric(),
-                Select::make('status')
-                    ->options(['pending' => 'Pending', 'accepted' => 'Accepted', 'rejected' => 'Rejected'])
-                    ->default('pending')
+                Select::make('trip_id')
+                    ->label('Trip')
+                    ->relationship('trip', 'name')
+                    ->required(),
+                Select::make('driver_id')
+                    ->label('Driver')
+                    ->relationship('driver', 'name')
                     ->required(),
                 TextInput::make('distance')
+                    ->label('Distance (km)')
+                    ->numeric()
+                    ->required(),
+                Select::make('status')
+                    ->label('Offer Status')
+                    ->options([
+                        'pending' => 'Pending',
+                        'accepted' => 'Accepted',
+                        'rejected' => 'Rejected',
+                    ])
                     ->required()
-                    ->numeric(),
+                    ->default('pending'),
             ]);
     }
 }

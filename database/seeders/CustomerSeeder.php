@@ -13,11 +13,6 @@ class CustomerSeeder extends Seeder
      */
     public function run(): void
     {
-        Customer::create([
-            'id' => 50,
-            'name' => 'John Doe',
-            'phone' => '+201000000000',
-            'email' => 'iHh6w@example.com',
-        ]);
+        Customer::factory()->count(10)->create();
     }
 }

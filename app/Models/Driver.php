@@ -11,12 +11,14 @@ class Driver extends Model
 
     protected $fillable = [
         'name',
+        'phone',
         'current_latitude',
         'current_longitude',
         'is_available',
     ];
 
     protected $casts = [
+        'phone' => 'string',
         'current_latitude' => 'float',
         'current_longitude' => 'float',
         'is_available' => 'boolean',
