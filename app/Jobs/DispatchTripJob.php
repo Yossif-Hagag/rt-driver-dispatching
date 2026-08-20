@@ -2,7 +2,9 @@
 
 namespace App\Jobs;
 
+use App\Events\NewTripOffer;
 use App\Models\Trip;
+use App\Models\TripDriverOffer;
 use App\Services\DispatchingService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -16,15 +18,17 @@ class DispatchTripJob implements ShouldQueue
 
     public function handle(DispatchingService $dispatchingService): void
     {
-        // 1. send the trip to the nearest available drivers
         $drivers = $dispatchingService->dispatch($this->trip);
 
-        // 2. Simulate sending mock notifications to the drivers
-        // (in a real-world scenario, this would be replaced with actual notification logic)
         Log::info("Dispatching trip #{$this->trip->id} to {$drivers->count()} drivers.");
 
-        foreach ($drivers as $driver) {
-            Log::info("Mock Notification sent to Driver #{$driver->id} for Trip #{$this->trip->id}");
+        $offers = TripDriverOffer::where('trip_id', $this->trip->id)->get();
+
+        foreach ($offers as $offer) {
+
+            broadcast(new NewTripOffer($offer));
+
+            Log::info("Real-time Event sent to Driver #{$offer->driver_id} for Trip #{$this->trip->id}");
         }
     }
 }

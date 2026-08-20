@@ -49,6 +49,6 @@ class StatisticsChart extends ChartWidget
     }
     protected function getMaxHeight(): ?string
     {
-        return '300px';
+        return '275px';
     }
 }
