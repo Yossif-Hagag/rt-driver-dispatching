@@ -19,12 +19,14 @@ class TripController extends Controller
     {
         $validated = $request->validate([
             'customer_id' => 'required|exists:customers,id',
+            'name' => 'required|string',
             'pickup_latitude' => 'required|numeric|between:-90,90',
             'pickup_longitude' => 'required|numeric|between:-180,180',
         ]);
 
         $trip = Trip::create([
             'customer_id' => $validated['customer_id'],
+            'name' => $validated['name'],
             'pickup_latitude' => $validated['pickup_latitude'],
             'pickup_longitude' => $validated['pickup_longitude'],
             'status' => 'searching',
