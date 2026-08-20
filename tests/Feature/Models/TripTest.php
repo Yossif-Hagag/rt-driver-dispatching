@@ -15,7 +15,7 @@ class TripTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function normal_acceptance_assigns_driver_to_trip()
+    public function test_normal_acceptance_assigns_driver_to_trip()
     {
         $customer = Customer::factory()->create();
         $driver = Driver::factory()->create(['is_available' => true]);
@@ -43,6 +43,7 @@ class TripTest extends TestCase
         $this->assertDatabaseHas('trips', [
             'id' => $trip->id,
             'driver_id' => $driver->id,
+            'name' => $trip->name,
             'status' => 'accepted',
         ]);
 
@@ -52,7 +53,7 @@ class TripTest extends TestCase
         ]);
     }
 
-    public function second_driver_cannot_accept_already_accepted_trip()
+    public function test_second_driver_cannot_accept_already_accepted_trip()
     {
         $customer = Customer::factory()->create();
         $driver1 = Driver::factory()->create(['is_available' => true]);
@@ -78,7 +79,7 @@ class TripTest extends TestCase
             ]);
     }
 
-    public function it_handles_100_concurrent_acceptance_attempts_safely()
+    public function test_it_handles_100_concurrent_acceptance_attempts_safely()
     {
         // this test simulates 100 drivers trying to accept the same trip at the same time,
         //  and ensures that only one driver can successfully accept it, while the others are rejected.
@@ -126,11 +127,12 @@ class TripTest extends TestCase
         // make sure the trip status is updated to accepted
         $this->assertDatabaseHas('trips', [
             'id' => $trip->id,
+            'name' => $trip->name,
             'status' => 'accepted',
         ]);
     }
 
-    public function dispatch_only_selects_up_to_5_available_drivers_within_5_km()
+    public function test_dispatch_only_selects_up_to_5_available_drivers_within_5_km()
     {
         $customer = Customer::factory()->create();
 
@@ -153,6 +155,7 @@ class TripTest extends TestCase
 
         $response = $this->postJson('/api/trips', [
             'customer_id' => $customer->id,
+            'name' => 'Test Trip',
             'pickup_latitude' => $pickupLat,
             'pickup_longitude' => $pickupLng,
             'service_type' => 'Car towing'
