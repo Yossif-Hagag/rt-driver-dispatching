@@ -64,7 +64,33 @@ npm install
 npm run build
 ```
 ##
-## [ 3 ] Technical Architecture & System Design
+## [ 3 ] Testing
+To run tests, **you must use a separate MySQL test database**. Do not use your main database, or your data will be deleted. We use MySQL because the project relies on distance calculations that SQLite doesn't support.
+
+### 1. Create a dedicated test database in MySQL:
+
+```bash
+CREATE DATABASE rt_driver_dispatching_test;
+```
+
+### 2. Update your phpunit.xml file to point to this new test database:
+```bash
+<env name="DB_CONNECTION" value="mysql"/>
+<env name="DB_DATABASE" value="rt_driver_dispatching_test"/>
+```
+
+### 3. Ensure taht you update .env.testing file:
+```bash
+DB_CONNECTION=mysql
+DB_DATABASE=rt_drivr_dispatching_test
+```
+
+### 4. Run the tests:
+```bash
+php artisan test --filter=TripTest
+```
+##
+## [ 4 ] Technical Architecture & System Design
 
 ### 1. Concurrency Approach (How only 1 driver wins)
 To guarantee that only **one** driver successfully accepts a trip when multiple drivers hit the endpoint simultaneously, I used **Pessimistic Locking** (`lockForUpdate()`) wrapped in Database Transactions.
