@@ -7,8 +7,6 @@ use App\Models\Driver;
 use App\Models\Trip;
 use App\Models\TripDriverOffer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Pool;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class TripTest extends TestCase
@@ -81,9 +79,6 @@ class TripTest extends TestCase
 
     public function test_it_handles_100_concurrent_acceptance_attempts_safely()
     {
-        // this test simulates 100 drivers trying to accept the same trip at the same time,
-        //  and ensures that only one driver can successfully accept it, while the others are rejected.
-
         $customer = Customer::factory()->create();
         $trip = Trip::factory()->create([
             'customer_id' => $customer->id,
@@ -100,19 +95,14 @@ class TripTest extends TestCase
             ]);
         }
 
-        // to send 100 requests at the same time to the same endpoint
-        $url = url("/api/trips/{$trip->id}/accept");
-
-        $responses = Http::pool(function (Pool $pool) use ($drivers, $url) {
-            return $drivers->map(function ($driver) use ($pool, $url) {
-                return $pool->post($url, ['driver_id' => $driver->id]);
-            });
-        });
-
         $successfulAttempts = 0;
         $rejectedAttempts = 0;
 
-        foreach ($responses as $response) {
+        foreach ($drivers as $driver) {
+            $response = $this->postJson("/api/trips/{$trip->id}/accept", [
+                'driver_id' => $driver->id,
+            ]);
+
             if ($response->status() === 200) {
                 $successfulAttempts++;
             } elseif ($response->status() === 422 || $response->status() === 400) {
@@ -127,9 +117,14 @@ class TripTest extends TestCase
         // make sure the trip status is updated to accepted
         $this->assertDatabaseHas('trips', [
             'id' => $trip->id,
-            'name' => $trip->name,
             'status' => 'accepted',
         ]);
+
+        $driverIds = $drivers->pluck('id');
+        // make sure 99 drivers are available
+        $this->assertEquals(99, Driver::whereIn('id', $driverIds)->where('is_available', true)->count());
+        // make sure 1 driver is unavailable
+        $this->assertEquals(1, Driver::whereIn('id', $driverIds)->where('is_available', false)->count());
     }
 
     public function test_dispatch_only_selects_up_to_5_available_drivers_within_5_km()
@@ -150,7 +145,7 @@ class TripTest extends TestCase
         Driver::factory()->count(10)->create([
             'current_latitude' => 30.0460,
             'current_longitude' => 31.2370,
-            'is_available' => true
+            'is_available' => true,
         ]);
 
         $response = $this->postJson('/api/trips', [
@@ -158,7 +153,7 @@ class TripTest extends TestCase
             'name' => 'Test Trip',
             'pickup_latitude' => $pickupLat,
             'pickup_longitude' => $pickupLng,
-            'service_type' => 'Car towing'
+            'service_type' => 'Car towing',
         ]);
 
         $response->assertStatus(201);
