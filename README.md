@@ -94,11 +94,15 @@ If traffic increases 10x, the current local design will hit bottlenecks, especia
 ### 5. Azure Migration
 I haven't worked directly with Microsoft Azure before. However, conceptually, deploying this backend would involve moving the core services (API App, Queue Workers, MySQL Database, Redis Cache, and WebSocket Server) to managed cloud instances to ensure auto-scaling and high availability.
 
-### 6. Data Model (Additional Tables)
+### 6. Data Model & Database Schema
 Besides the core `customers`, `drivers`, and `trips` tables, I introduced:
 *   **`trip_driver_offers`:** To keep track of which drivers were offered a specific trip, store their distances, and handle the race condition logically by updating the offer status.
 *   **`trip_events`:** To maintain a historical audit trail of a trip's lifecycle (e.g., searching, accepted, arrived) with timestamps.
 *   **`driver_locations`:** To store the historical tracking of driver movements, not just their current location, which is useful for future analytics and disputes.
+
+  ![Database Schema ER Diagram](diagrams/RT_Driver_Dispatching-2026-08-23-081720.png)
+  
+
 
 ### 7. API Endpoints
 *   `POST /api/trips` - Create a trip (Payload: `customer_id`, `pickup_latitude`, `pickup_longitude`)
