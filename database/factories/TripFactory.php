@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Customer;
+use App\Models\Driver;
 use App\Models\Trip;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -19,11 +20,12 @@ class TripFactory extends Factory
     public function definition(): array
     {
         return [
+            'name' => 'Trip ' . $this->faker->unique()->randomNumber(3),
             'customer_id' => Customer::factory(),
-            'driver_id' => null,
-            'pickup_latitude' => 30.0444,
-            'pickup_longitude' => 31.2357,
-            'status' => 'searching',
+            'driver_id' => Driver::factory(),
+            'pickup_latitude' => $this->faker->latitude(30.0, 31.0),
+            'pickup_longitude' => $this->faker->longitude(31.0, 32.0),
+            'status' => $this->faker->randomElement(['searching', 'arrived', 'started', 'completed', 'cancelled']),
         ];
     }
 }

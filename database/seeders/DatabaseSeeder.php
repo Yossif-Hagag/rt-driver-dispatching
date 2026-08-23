@@ -16,8 +16,11 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
+            AdminSeeder::class,
             CustomerSeeder::class,
             DriverSeeder::class,
+            TripSeeder::class,
+            TripDriverOfferSeeder::class,
         ]);
     }
 }

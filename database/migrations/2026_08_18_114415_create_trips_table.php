@@ -13,11 +13,12 @@ return new class extends Migration
     {
         Schema::create('trips', function (Blueprint $table) {
             $table->id();
+            $table->string('name');
             $table->foreignId('customer_id')->constrained()->cascadeOnDelete();
             $table->foreignId('driver_id')->nullable()->constrained()->nullOnDelete();
             $table->decimal('pickup_latitude', 10, 7);
             $table->decimal('pickup_longitude', 10, 7);
-            $table->enum('status', ['searching', 'accepted', 'arrived', 'started', 'completed'])->default('searching');
+            $table->enum('status', ['searching', 'accepted', 'arrived', 'started', 'completed', 'cancelled'])->default('searching');
             $table->timestamps();
         });
     }

@@ -22,7 +22,7 @@ class TripDriverOfferFactory extends Factory
         return [
             'trip_id' => Trip::factory(),
             'driver_id' => Driver::factory(),
-            'status' => 'pending',
+            'status' => $this->faker->randomElement(['pending', 'accepted', 'rejected']),
             'distance' => $this->faker->randomFloat(2, 0.5, 4.9),
         ];
     }

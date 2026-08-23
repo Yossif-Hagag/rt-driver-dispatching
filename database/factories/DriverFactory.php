@@ -19,9 +19,10 @@ class DriverFactory extends Factory
     {
         return [
             'name' => $this->faker->name(),
+            'phone' => $this->faker->phoneNumber(),
             'current_latitude' => $this->faker->latitude(30.0000, 30.1000),
             'current_longitude' => $this->faker->longitude(31.2000, 31.3000),
-            'is_available' => true,
+            'is_available' => $this->faker->boolean(),
         ];
     }
 }
