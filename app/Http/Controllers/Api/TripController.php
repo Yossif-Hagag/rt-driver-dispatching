@@ -2,14 +2,16 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\TripAccepted;
+use App\Events\TripStatusUpdated;
 use App\Http\Controllers\Controller;
 use App\Jobs\DispatchTripJob;
 use App\Models\Trip;
 use App\Models\TripEvent;
 use App\Services\TripService;
-use Illuminate\Http\Request;
-use App\Events\TripStatusUpdated;
 use Exception;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class TripController extends Controller
 {
@@ -61,18 +63,27 @@ class TripController extends Controller
 
         try {
             $trip = $this->tripService->acceptTrip($id, $validated['driver_id']);
-
-            return response()->json([
-                'message' => 'Trip accepted successfully',
-                'data' => $trip,
-            ], 200);
-
         } catch (Exception $e) {
             $statusCode = $e->getCode() >= 400 && $e->getCode() < 600 ? $e->getCode() : 400;
+
             return response()->json([
                 'message' => $e->getMessage(),
             ], $statusCode);
         }
+
+        // The transaction has committed at this point, so the customer is only
+        // notified about an acceptance that actually persisted.
+        // A broadcasting failure must not turn a successful acceptance into an error.
+        try {
+            broadcast(new TripAccepted($trip));
+        } catch (Exception $e) {
+            Log::error("Failed to broadcast TripAccepted for trip #{$trip->id}: {$e->getMessage()}");
+        }
+
+        return response()->json([
+            'message' => 'Trip accepted successfully',
+            'data' => $trip,
+        ], 200);
     }
 
     public function updateStatus(Request $request, $id)
