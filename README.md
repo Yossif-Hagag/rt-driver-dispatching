@@ -1,149 +1,272 @@
-# Real-Time Driver Dispatching
+<h1 align="center">🚖 Real-Time Driver Dispatching</h1>
 
-A Laravel project for real-time driver dispatching, built with **Laravel 13** + **Filament v5** with responsive design and interactive UI.
+<p align="center">
+  Ride-hailing dispatch backend — matches trips to the nearest available drivers, pushes offers over WebSockets,
+  and guarantees that <b>exactly one driver</b> wins each trip under concurrent requests.
+</p>
 
-## [ 1 ] Prerequisites
+<p align="center">
+  <a href="https://github.com/Yossif-Hagag/rt-driver-dispatching/actions/workflows/tests.yml"><img src="https://github.com/Yossif-Hagag/rt-driver-dispatching/actions/workflows/tests.yml/badge.svg" alt="Tests"/></a>
+  <img src="https://img.shields.io/badge/PHP-8.3+-777BB4?logo=php&logoColor=white" alt="PHP"/>
+  <img src="https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white" alt="Laravel"/>
+  <img src="https://img.shields.io/badge/Filament-v5-FDAE4B" alt="Filament"/>
+  <img src="https://img.shields.io/badge/Reverb-WebSockets-FF2D20?logo=laravel&logoColor=white" alt="Reverb"/>
+  <img src="https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white" alt="MySQL"/>
+</p>
 
-> This Project Required Composer To Be Installed And PHP 8.3 Or Above
+---
 
--   PHP 8.3 Or Above
--   [Composer](https://getcomposer.org/)
+## ✨ Features
 
-## [ 2 ] Installation
+- **Nearest-driver matching** — Haversine distance query finds available drivers within a radius, ordered by distance
+- **Race-safe trip acceptance** — pessimistic locking (`SELECT … FOR UPDATE`) inside a DB transaction; one winner, everyone else gets `422`
+- **Background dispatching** — matching and offer fan-out run in a queued job, so trip creation returns immediately
+- **Real-time push** — trip offers, status changes, and live driver location over private channels with Laravel Reverb
+- **Full trip audit trail** — every lifecycle transition is recorded in `trip_events`
+- **Admin dashboard** — Filament v5 panel with resources for trips, drivers, customers, offers, and live statistics widgets
 
-### Clone The Project
+---
+
+## 🏗️ Architecture
+
+```mermaid
+graph TD
+    Client[Customer / Driver App] -->|HTTP| API[Laravel API]
+    API -->|Read / Write| DB[(MySQL)]
+    API -->|Dispatch job| Queue[(Queue)]
+    Queue --> Worker[Queue Worker]
+    Worker -->|Find nearby drivers<br/>create offers| DB
+    Worker -->|Broadcast| Reverb[Laravel Reverb]
+    Reverb -->|WebSocket push| Client
+    Admin[Admin] -->|Filament panel| API
+```
+
+### Trip lifecycle
+
+```mermaid
+sequenceDiagram
+    participant C as Customer
+    participant API as API
+    participant Q as Queue Worker
+    participant D as Drivers
+    C->>API: POST /api/trips
+    API-->>C: 201 Created (status: searching)
+    API->>Q: DispatchTripJob
+    Q->>Q: Find nearest available drivers
+    Q-->>D: new-trip-offer (private channel)
+    D->>API: POST /api/trips/{id}/accept
+    API->>API: Transaction + lockForUpdate()
+    API-->>D: 200 to the winner / 422 to the rest
+    D->>API: PATCH /api/trips/{id}/status (arrived → started → completed)
+    API-->>C: trip-status-updated (private channel)
+```
+
+---
+
+## 🧠 Design Decisions
+
+### 1. Concurrency — how only one driver wins
+
+Trip acceptance runs inside `DB::transaction()` and locks the trip row with `lockForUpdate()`.
+If two drivers hit the endpoint at the same moment, the database makes the second request wait until the first commits.
+When it reads the row, the status is already `accepted`, so it gets `422 Trip already accepted`.
+In the same transaction, the winning offer is marked `accepted`, all other offers `rejected`, and the driver becomes unavailable —
+so the system never ends up in a half-updated state.
+
+### 2. What is queued — and what is not
+
+| Operation | Mode | Why |
+|-----------|------|-----|
+| Driver matching + offer creation + broadcasting (`DispatchTripJob`) | **Queued** | Distance calculation and network calls shouldn't block the customer's request |
+| Trip acceptance | **Synchronous** | The driver needs an immediate answer: won or lost the race |
+
+### 3. Real-time transport — why WebSockets
+
+| Option | Verdict |
+|--------|---------|
+| Short polling | Simple, but floods the server with requests and DB connections |
+| Server-Sent Events | Server → client only |
+| **WebSockets (Reverb)** | Low latency, bidirectional, first-party Laravel support — the standard for ride-hailing |
+
+### 4. Data model
+
+![Database ER Diagram](diagrams/RT_Driver_Dispatching-2026-08-23-081720.png)
+
+Beyond `customers`, `drivers`, and `trips`:
+
+- **`trip_driver_offers`** — which drivers were offered each trip, at what distance, and the outcome (`pending` / `accepted` / `rejected`)
+- **`trip_events`** — append-only audit trail of trip status transitions with timestamps
+- **`driver_locations`** — location history, not just the latest point — useful for analytics and disputes
+
+---
+
+## 📡 API
+
+| Method | Endpoint | Description | Body / Params |
+|--------|----------|-------------|---------------|
+| `POST` | `/api/trips` | Create a trip and start dispatching | `customer_id`, `name`, `pickup_latitude`, `pickup_longitude` |
+| `GET` | `/api/trips/{id}` | Trip details with driver, offers, and events | — |
+| `POST` | `/api/trips/{id}/accept` | Driver accepts a trip (race-safe) | `driver_id` |
+| `PATCH` | `/api/trips/{id}/status` | Update trip status | `driver_id`, `status`: `arrived` \| `started` \| `completed` |
+| `GET` | `/api/drivers/available` | Nearby available drivers | `latitude`, `longitude`, `radius` |
+| `POST` | `/api/drivers/{id}/location` | Update driver location | `latitude`, `longitude` |
+
+### Real-time events
+
+| Event | Channel | Broadcast as | Fired when |
+|-------|---------|--------------|------------|
+| `NewTripOffer` | `private-driver.{driverId}` | `new-trip-offer` | A driver is offered a trip |
+| `TripAccepted` | `private-customer.{customerId}` | `trip-accepted` | A driver wins the trip |
+| `TripStatusUpdated` | `private-trip.{tripId}` | `trip-status-updated` | Status changes (arrived / started / completed) |
+| `DriverLocationUpdated` | `private-trip.{tripId}` | `driver-location-updated` | The assigned driver's location changes |
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- PHP 8.3 or above
+- [Composer](https://getcomposer.org/)
+- Node.js & npm
+- MySQL 8
+
+### 1. Clone the project
 
 ```bash
 git clone https://github.com/Yossif-Hagag/rt-driver-dispatching.git
 cd rt-driver-dispatching
 ```
 
-### Install Composer Dependencies
+### 2. Install Composer dependencies
 
 ```bash
 composer install
-
 ```
 
-### Create .env Then Edit It
+### 3. Create the `.env` file, then edit it
 
 ```bash
 cp .env.example .env
 ```
 
-### Generate Laravel Key
+Set your database credentials (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`) and the Reverb keys (`REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`).
+
+### 4. Generate the application key
 
 ```bash
 php artisan key:generate
 ```
 
-### Migrate The DB
+### 5. Migrate the database
 
 ```bash
 php artisan migrate
 ```
 
-OR
-
-### Migrate The DB With Seed
+**or** migrate with demo data (admin, customers, drivers, trips):
 
 ```bash
 php artisan migrate --seed
 ```
 
-### Link Storage
+### 6. Link storage
 
 ```bash
 php artisan storage:link
 ```
 
-### Install Node Dependencies & Build Assets
+### 7. Install Node dependencies & build assets
 
 ```bash
 npm install
 npm run build
 ```
-##
-## [ 3 ] Testing
-To run tests, **you must use a separate MySQL test database**. Do not use your main database, or your data will be deleted. We use MySQL because the project relies on distance calculations that SQLite doesn't support.
 
-### 1. Create a dedicated test database in MySQL:
+### 8. Run the services
+
+Each command in a separate terminal:
 
 ```bash
+php artisan serve        # API + admin panel
+php artisan queue:work   # processes DispatchTripJob
+php artisan reverb:start # WebSocket server
+```
+
+Admin panel: `http://localhost:8000/admin`
+
+---
+
+## 🧪 Testing
+
+Tests use **MySQL** (not SQLite), because the distance query relies on MySQL math functions (`acos`, `radians`, …).
+
+> ⚠️ Use a **separate** test database. `RefreshDatabase` wipes it on every run — never point tests at your main database.
+
+### 1. Create a dedicated test database
+
+```sql
 CREATE DATABASE rt_driver_dispatching_test;
 ```
 
-### 2. Update your phpunit.xml file to point to this new test database:
-```bash
+### 2. Make sure `phpunit.xml` points to it
+
+```xml
 <env name="DB_CONNECTION" value="mysql"/>
 <env name="DB_DATABASE" value="rt_driver_dispatching_test"/>
 ```
 
-### 3. Ensure taht you update .env.testing file:
-```bash
-DB_CONNECTION=mysql
-DB_DATABASE=rt_drivr_dispatching_test
+If your MySQL user has a password, add it as well:
+
+```xml
+<env name="DB_PASSWORD" value="your_password"/>
 ```
 
-### 4. Run the tests:
+### 3. Run the tests
+
+```bash
+php artisan test
+```
+
+Or only the trip acceptance tests:
+
 ```bash
 php artisan test --filter=TripTest
 ```
-##
-## [ 4 ] Technical Architecture & System Design
 
-### 1. Concurrency Approach (How only 1 driver wins)
-To guarantee that only **one** driver successfully accepts a trip when multiple drivers hit the endpoint simultaneously, I used **Pessimistic Locking** (`lockForUpdate()`) wrapped in Database Transactions.
+Coverage includes:
+- normal acceptance assigns the driver and marks them unavailable
+- a second driver gets `422` on an already-accepted trip
+- 100 drivers offered the same trip → exactly **1** success and **99** rejections
+- model relationships for trips, drivers, customers, offers, events, and locations
 
-**How it works:**
-When a driver tries to accept a trip, the DB opens a transaction and locks the trip row (`SELECT ... FOR UPDATE`). This prevents any other concurrent request from modifying or even reading the record until the transaction is committed. If Drivers A and B hit the endpoint at the exact same millisecond, the database forces one to wait. Once the second request reads the row, the status is already updated to `accepted`, immediately throwing a `422 Trip already accepted` exception.
+Tests run on every push via GitHub Actions against a MySQL 8 service.
 
-### 2. Background Processing (Why Queues?)
-**What is queued and why?**
-*   **`DispatchTripJob`:** Finding nearby drivers (Haversine calculations), saving offers to the DB, and firing real-time events are offloaded to a queue. This keeps the *Create Trip* API fast and responsive for the customer without waiting for heavy calculations or network calls.
+---
 
-**What is kept synchronous and why?**
-*   **Accept Trip API:** This MUST be synchronous. The driver needs immediate HTTP feedback on whether they won the trip or lost it to a race condition. Queuing this would make real-time REST response impossible.
+## 📈 Scaling to 100k Drivers
 
-### 3. Real-Time Updates
-I chose **Laravel Reverb** (WebSockets) for real-time communication.
+| Bottleneck | Current | At scale |
+|------------|---------|----------|
+| Nearby-driver search | SQL Haversine | **Redis `GEOSEARCH`** on active driver locations |
+| High-frequency GPS writes | MySQL rows | Redis (latest position) + time-series store (history) |
+| Queue throughput | Database queue | **Redis + Horizon** (or RabbitMQ) |
+| Read load | Single DB | Read replicas for reads, primary for writes |
+| WebSockets | Single Reverb node | Horizontally scaled Reverb with Redis pub/sub |
 
-**Trade-offs:** While short-polling is easier to implement, it spams the server with unnecessary HTTP requests and DB connections. SSE (Server-Sent Events) is good but unidirectional (Server to Client only). WebSockets provide low-latency, two-way communication, which is the standard for ride-hailing apps.
+---
 
-### 4. Production Design & Scaling (100k Drivers)
-If traffic increases 10x, the current local design will hit bottlenecks, especially in distance calculations and DB connections. My scaling approach would be:
-*   **Database:** Use Read Replicas to separate read/write traffic.
-*   **In-Memory Spatial Data:** Replace SQL Haversine calculations with **Redis GEOSEARCH** to store and retrieve active driver locations instantly.
-*   **Driver Locations (High Throughput):** Updating GPS coordinates every few seconds will kill a relational DB. I'd offload these high-frequency updates to Redis or a time-series database.
-*   **Queues:** Upgrade from standard DB queues to **Redis Horizon** or **RabbitMQ** to process high volumes of background jobs efficiently.
+## 🗺️ Roadmap
 
-### 5. Azure Migration
-I haven't worked directly with Microsoft Azure before. However, conceptually, deploying this backend would involve moving the core services (API App, Queue Workers, MySQL Database, Redis Cache, and WebSocket Server) to managed cloud instances to ensure auto-scaling and high availability.
+- [ ] Sanctum token auth on API routes — resolve the driver from the token instead of `driver_id` in the payload
+- [ ] Separate broadcast guards for drivers and customers
+- [ ] Offer expiry + automatic re-dispatch with a wider radius when nobody accepts
+- [ ] Bounding-box pre-filter before Haversine so the query can use an index
+- [ ] OpenAPI documentation and a Postman collection
+- [ ] Docker / Sail setup
 
-### 6. Data Model & Database Schema
-Besides the core `customers`, `drivers`, and `trips` tables, I introduced:
-*   **`trip_driver_offers`:** To keep track of which drivers were offered a specific trip, store their distances, and handle the race condition logically by updating the offer status.
-*   **`trip_events`:** To maintain a historical audit trail of a trip's lifecycle (e.g., searching, accepted, arrived) with timestamps.
-*   **`driver_locations`:** To store the historical tracking of driver movements, not just their current location, which is useful for future analytics and disputes.
+---
 
-  ![Database Schema ER Diagram](diagrams/RT_Driver_Dispatching-2026-08-23-081720.png)
-  
-
-
-### 7. API Endpoints
-*   `POST /api/trips` - Create a trip (Payload: `customer_id`, `pickup_latitude`, `pickup_longitude`)
-*   `GET /api/trips/{id}` - Get trip details
-*   `POST /api/trips/{id}/accept` - Driver accepts a trip (Payload: `driver_id`)
-*   `PATCH /api/trips/{id}/status` - Update trip status (Payload: `driver_id`, `status: arrived|started|completed`)
-*   `GET /api/drivers/available` - Find nearby drivers (Params: `latitude`, `longitude`, `radius`)
-*   `POST /api/drivers/{id}/location` - Update driver location (Payload: `latitude`, `longitude`)
-
-### 8. System Architecture Diagram (Current Design)
-```mermaid
-graph TD
-    Client[Customer / Driver App] -->|HTTP Requests| API[Laravel API]
-    API -->|Read/Write| DB[(MySQL Database)]
-    API -->|Dispatch Job| Queue[(Database / Redis Queue)]
-    Queue --> Worker[Queue Worker]
-    Worker -->|Send Event| Reverb[Laravel Reverb WebSocket]
-    Reverb -->|Real-time Push| Client
+<p align="center">
+  Built by <a href="https://github.com/Yossif-Hagag">Youssef Hagag</a> · Laravel 13 · Filament v5 · Reverb
+</p>
