@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/Yossif-Hagag/rt-driver-dispatching/actions/workflows/tests.yml"><img src="https://github.com/Yossif-Hagag/rt-driver-dispatching/actions/workflows/tests.yml/badge.svg" alt="Tests"/></a>
-  <img src="https://img.shields.io/badge/PHP-8.3+-777BB4?logo=php&logoColor=white" alt="PHP"/>
+  <img src="https://img.shields.io/badge/PHP-8.4+-777BB4?logo=php&logoColor=white" alt="PHP"/>
   <img src="https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white" alt="Laravel"/>
   <img src="https://img.shields.io/badge/Filament-v5-FDAE4B" alt="Filament"/>
   <img src="https://img.shields.io/badge/Reverb-WebSockets-FF2D20?logo=laravel&logoColor=white" alt="Reverb"/>
@@ -126,7 +126,7 @@ Beyond `customers`, `drivers`, and `trips`:
 
 ### Prerequisites
 
-- PHP 8.3 or above
+- PHP 8.4 or above
 - [Composer](https://getcomposer.org/)
 - Node.js & npm
 - MySQL 8
